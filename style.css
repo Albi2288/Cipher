@@ -1,0 +1,207 @@
+/* ==================== THEMES (DARK / MATRIX / NEON) ==================== */
+
+:root,
+html.theme-dark {
+  --bg-body: #111318;
+  --bg-card: #1b1e26;
+  --bg-elevated: #14171f;
+  --bg-input: #232733;
+  --bg-own-msg: #28304d;
+  --text-main: #f3f5f9;
+  --text-muted: #939db0;
+  --border-color: rgba(255, 255, 255, 0.08);
+  --accent: #6366f1;
+  --accent-hover: #4f46e5;
+  --accent-text: #ffffff;
+  --whisper-bg: rgba(168, 85, 247, 0.16);
+  --whisper-border: rgba(192, 132, 252, 0.5);
+  --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+
+html.theme-matrix {
+  --bg-body: #040904;
+  --bg-card: #081408;
+  --bg-elevated: #030703;
+  --bg-input: #0d1f0d;
+  --bg-own-msg: #0e2912;
+  --text-main: #39ff14;
+  --text-muted: #28a428;
+  --border-color: rgba(57, 255, 20, 0.22);
+  --accent: #00cc44;
+  --accent-hover: #00ff55;
+  --accent-text: #020802;
+  --whisper-bg: rgba(0, 255, 100, 0.12);
+  --whisper-border: rgba(57, 255, 20, 0.55);
+  --font-main: "SF Mono", "Courier New", Courier, monospace;
+}
+
+html.theme-neon {
+  --bg-body: #0b0618;
+  --bg-card: #150c2b;
+  --bg-elevated: #0e081f;
+  --bg-input: #1f113d;
+  --bg-own-msg: #31124f;
+  --text-main: #f8f0ff;
+  --text-muted: #b494e8;
+  --border-color: rgba(192, 132, 252, 0.22);
+  --accent: #ec4899;
+  --accent-hover: #db2777;
+  --accent-text: #ffffff;
+  --whisper-bg: rgba(34, 211, 238, 0.14);
+  --whisper-border: rgba(34, 211, 238, 0.55);
+  --font-main: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+}
+
+/* ==================== BASIS & IPAD OPTIMIERUNG ==================== */
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body.app-body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background-color: var(--bg-body);
+  color: var(--text-main);
+  font-family: var(--font-main);
+}
+
+#messages-container,
+#dm-messages-container {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  overflow-anchor: none;
+}
+
+.safe-bottom {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
+.surface-card {
+  background-color: var(--bg-card);
+}
+
+.surface-elevated {
+  background-color: var(--bg-elevated);
+}
+
+.border-theme {
+  border-color: var(--border-color);
+}
+
+.text-muted {
+  color: var(--text-muted);
+}
+
+.text-accent {
+  color: var(--accent);
+}
+
+.btn-accent {
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.btn-accent:hover {
+  background-color: var(--accent-hover);
+}
+
+.input-field {
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border-color);
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.input-field:focus {
+  border-color: var(--accent);
+}
+
+/* Sidebar Navigation */
+.nav-tab {
+  color: var(--text-muted);
+}
+
+.nav-tab:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+}
+
+.nav-tab.active {
+  background-color: var(--accent);
+  color: var(--accent-text);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.theme-btn.active-theme,
+.gif-cat-btn.active-gif-cat {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Nachrichten-Bubbles */
+.msg-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 1.15rem;
+  contain: layout style;
+}
+
+.msg-own {
+  background-color: var(--bg-own-msg);
+}
+
+.msg-whisper {
+  background-color: var(--whisper-bg);
+  border: 1px dashed var(--whisper-border);
+}
+
+.msg-icebreaker {
+  border-left: 4px solid var(--accent);
+}
+
+.reaction-pill {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-color);
+  transition: transform 0.1s ease, background-color 0.15s ease;
+}
+
+.reaction-pill:active {
+  transform: scale(0.94);
+}
+
+.reaction-pill.reacted {
+  border-color: var(--accent);
+  background-color: rgba(99, 102, 241, 0.28);
+}
+
+html.theme-neon .btn-accent {
+  box-shadow: 0 0 14px rgba(236, 72, 153, 0.45);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 999px;
+}
