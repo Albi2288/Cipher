@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="de" class="theme-dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Cipher</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css?v=5" />
+</head>
+<body class="app-body h-[100dvh] w-screen overflow-hidden flex flex-col">
+
+  <!-- ==================== PANIK-MODUS (WIKIPEDIA TARNUNG) ==================== -->
+  <div id="panic-overlay" class="hidden fixed inset-0 z-[9999] bg-white text-[#202122] overflow-y-auto font-sans">
+    <header class="border-b border-[#a7d7f9] bg-[#f8f9fa] px-6 py-3 flex items-center justify-between sticky top-0">
+      <div class="flex items-center gap-3 cursor-pointer" id="panic-exit-logo" title="Tippen zum Zurückkehren">
+        <div class="w-10 h-10 rounded-full border border-gray-400 flex items-center justify-center font-serif text-xl font-bold bg-white">W</div>
+        <div>
+          <div class="font-serif text-lg leading-tight tracking-wide">WIKIPEDIA</div>
+          <div class="text-xs text-gray-600">Die freie Enzyklopädie</div>
+        </div>
+      </div>
+      <div class="hidden sm:flex items-center gap-2">
+        <input type="text" value="Quadratische Gleichung" readonly class="border border-gray-300 px-3 py-1.5 text-sm bg-white w-64" />
+        <button class="border border-gray-300 bg-[#f8f9fa] px-3 py-1.5 text-sm font-medium">Suchen</button>
+      </div>
+    </header>
+    <main class="max-w-4xl mx-auto px-6 py-8 leading-relaxed">
+      <h1 class="font-serif text-3xl border-b border-gray-300 pb-2 mb-4">Quadratische Gleichung</h1>
+      <p class="text-xs text-gray-500 mb-4">Aus Wikipedia, der freien Enzyklopädie</p>
+      <p class="mb-4 text-[15px]">
+        Eine <strong>quadratische Gleichung</strong> ist eine Gleichung, die sich in der Form
+        <span class="font-serif italic bg-gray-100 px-1.5 py-0.5 rounded">ax² + bx + c = 0</span>
+        mit <span class="font-serif italic">a ≠ 0</span> schreiben lässt. Hierbei sind
+        <span class="font-serif italic">a, b, c</span> Koeffizienten und
+        <span class="font-serif italic">x</span> ist die Unbekannte.
+      </p>
+      <div class="bg-[#f8f9fa] border border-gray-300 p-4 mb-6 w-fit text-sm">
+        <div class="font-bold mb-2">Inhaltsverzeichnis</div>
+        <ol class="list-decimal list-inside space-y-1 text-[#0645ad]">
+          <li>Allgemeine Form und Normalform</li>
+          <li>Lösungsformeln (pq-Formel und Mitternachtsformel)</li>
+          <li>Diskriminante und Anzahl der Lösungen</li>
+          <li>Satz von Vieta</li>
+        </ol>
+      </div>
+      <h2 class="font-serif text-2xl border-b border-gray-300 pb-1 mb-3">1. Allgemeine Form und Normalform</h2>
+      <p class="mb-4 text-[15px]">
+        Dividiert man die allgemeine Form durch den führenden Koeffizienten <span class="font-serif italic">a</span>,
+        so erhält man die sogenannte <strong>Normalform</strong>:
+      </p>
+      <div class="bg-[#f8f9fa] border border-gray-200 p-4 my-4 font-serif text-lg text-center">
+        x² + px + q = 0 &nbsp;&nbsp;&nbsp; mit &nbsp;&nbsp;&nbsp; p = b/a &nbsp; und &nbsp; q = c/a
+      </div>
+      <h2 class="font-serif text-2xl border-b border-gray-300 pb-1 mb-3">2. Lösungsformel (pq-Formel)</h2>
+      <p class="mb-4 text-[15px]">
+        Die Lösungen einer quadratischen Gleichung in Normalform lassen sich mit Hilfe der quadratischen Ergänzung
+        herleiten. Für die beiden Lösungen <span class="font-serif italic">x₁</span> und <span class="font-serif italic">x₂</span> gilt:
+      </p>
+      <div class="bg-[#f8f9fa] border border-gray-200 p-4 my-4 font-serif text-lg text-center">
+        x₁,₂ = −(p / 2) ± √((p / 2)² − q)
+      </div>
+      <p class="text-[15px] mb-4">
+        Der Ausdruck unter der Wurzel, <span class="font-serif italic">D = (p/2)² − q</span>, wird als
+        <strong>Diskriminante</strong> bezeichnet. Ist <span class="font-serif italic">D &gt; 0</span>, existieren
+        zwei reelle Lösungen; für <span class="font-serif italic">D = 0</span> existiert genau eine doppelte reelle Lösung;
+        für <span class="font-serif italic">D &lt; 0</span> gibt es keine reelle Lösung.
+      </p>
+      <p class="text-xs text-gray-400 mt-12">Tippe oben links auf das Wikipedia-Logo (oder drücke ESC), um zurückzukehren.</p>
+    </main>
+  </div>
+
+  <!-- ==================== FOTO LIGHTBOX ==================== -->
+  <div id="photo-lightbox" class="hidden fixed inset-0 z-[9000] bg-black/90 flex items-center justify-center p-4" onclick="this.classList.add('hidden')">
+    <img id="lightbox-img" src="" alt="Foto" class="max-h-[90dvh] max-w-[95vw] rounded-2xl shadow-2xl object-contain" />
+  </div>
+
+  <!-- ==================== AUTH SCREEN (LOGIN & REGISTRIERUNG) ==================== -->
+  <div id="auth-screen" class="flex-1 flex items-center justify-center p-4 sm:p-8 overflow-y-auto">
+    <div class="surface-card w-full max-w-md rounded-3xl p-7 sm:p-9 shadow-2xl border border-theme">
+      <div class="text-center mb-7">
+        <div class="w-16 h-16 mx-auto mb-3 rounded-2xl btn-accent flex items-center justify-center text-3xl shadow-lg">🔐</div>
+        <h1 class="text-3xl font-extrabold tracking-tight">Cipher</h1>
+        <p class="text-sm text-muted mt-1">Klassen-Chat • Schnell, anonym & iPad-optimiert</p>
+      </div>
+
+      <div class="grid grid-cols-2 rounded-2xl p-1.5 surface-elevated mb-6 gap-1">
+        <button id="tab-login" class="py-2.5 text-sm font-bold rounded-xl btn-accent transition">Einloggen</button>
+        <button id="tab-register" class="py-2.5 text-sm font-bold rounded-xl text-muted transition">Registrieren</button>
+      </div>
+
+      <form id="auth-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Benutzername</label>
+          <div class="flex gap-2">
+            <input id="auth-username" type="text" required minlength="2" maxlength="28" placeholder="z. B. Shadow99 oder Schlafender Döner" class="input-field flex-1 rounded-xl px-4 py-3 text-base" />
+            <button type="button" id="btn-auth-random-name" class="px-4 py-3 rounded-xl surface-elevated border border-theme text-lg active:scale-95 transition shrink-0" title="Zufälligen Benutzernamen generieren">🎲</button>
+          </div>
+        </div>
+
+        <div id="register-fields" class="hidden space-y-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Geheimes Klassen-Passwort</label>
+            <input id="auth-class-pw" type="password" placeholder="Klassen-Code eingeben" class="input-field w-full rounded-xl px-4 py-3 text-base" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-muted mb-1.5">Passwort</label>
+          <input id="auth-password" type="password" required minlength="6" placeholder="Mindestens 6 Zeichen" class="input-field w-full rounded-xl px-4 py-3 text-base" />
+        </div>
+
+        <div id="auth-error" class="hidden text-sm bg-red-500/15 border border-red-500/40 text-red-300 rounded-xl p-3.5"></div>
+        <div id="auth-success" class="hidden text-sm bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 rounded-xl p-3.5"></div>
+
+        <button id="auth-submit" type="submit" class="w-full py-3.5 rounded-xl font-bold text-base btn-accent active:scale-[0.99] transition shadow-lg">
+          Einloggen
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== HAUPT-APP (IPAD SIDEBAR + CONTENT) ==================== -->
+  <div id="app-shell" class="hidden flex-1 flex h-[100dvh] w-full overflow-hidden relative">
+
+    <!-- MOBILE/PORTRAIT BACKDROP FÜR SIDEBAR -->
+    <div id="sidebar-backdrop" class="hidden fixed inset-0 bg-black/60 z-30 md:hidden"></div>
+
+    <!-- LINKE SIDEBAR (DAUERHAFT AUF IPAD LANDSCAPE/DESKTOP, SLIDE-OVER AUF KLEINEN SCREENS) -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-40 w-72 surface-elevated border-r border-theme flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-200 ease-out safe-bottom">
+      <!-- Brand -->
+      <div class="p-4 border-b border-theme flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl btn-accent flex items-center justify-center text-lg shadow">🔐</div>
+          <div>
+            <div class="font-extrabold text-lg leading-tight tracking-tight">Cipher</div>
+            <div id="online-badge" class="text-xs text-emerald-400 font-semibold">● 1 online</div>
+          </div>
+        </div>
+        <button id="btn-close-sidebar" class="md:hidden w-9 h-9 rounded-xl surface-card border border-theme text-sm">✕</button>
+      </div>
+
+      <!-- Navigation -->
+      <nav class="p-3 space-y-1.5 flex-1 overflow-y-auto">
+        <button data-tab="chat" class="nav-tab active w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition">
+          <span class="text-lg">💬</span><span>Klassen-Chat</span>
+        </button>
+        <button data-tab="dms" class="nav-tab w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-sm font-bold text-muted transition">
+          <span class="flex items-center gap-3"><span class="text-lg">💌</span><span>DMs</span></span>
+          <span id="dm-unread-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-red-500 text-white font-extrabold">NEU</span>
+        </button>
+        <button data-tab="posts" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-muted transition">
+          <span class="text-lg">📝</span><span>Posts / Blog</span>
+        </button>
+        <button data-tab="quotes" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-muted transition">
+          <span class="text-lg">🗣️</span><span>Zitate-Wall</span>
+        </button>
+        <button data-tab="rankings" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-muted transition">
+          <span class="text-lg">🏆</span><span>Rankings</span>
+        </button>
+        <button data-tab="polls" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-muted transition">
+          <span class="text-lg">📊</span><span>Live-Umfragen</span>
+        </button>
+        <button data-tab="confessions" class="nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-muted transition">
+          <span class="text-lg">🤫</span><span>Beichtstuhl</span>
+        </button>
+        <button data-tab="admin" id="tab-btn-admin" class="hidden nav-tab w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold text-amber-400 transition">
+          <span class="text-lg">🛡️</span><span>Admin-Panel</span>
+        </button>
+
+        <!-- Pausen-Countdown & 09B Stundenplan Karte -->
+        <div class="pt-3">
+          <button type="button" id="btn-open-timetable" class="w-full text-left surface-card border border-theme rounded-2xl p-3 hover:opacity-90 active:scale-[0.99] transition">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] uppercase tracking-wider font-bold text-muted">📅 09B • Live</span>
+              <span class="text-[10px] text-accent font-bold">Plan ›</span>
+            </div>
+            <div id="current-lesson-label" class="text-xs font-semibold truncate mb-0.5">Lädt...</div>
+            <div id="break-countdown" class="font-mono font-bold text-sm text-accent">⏱️ Lädt...</div>
+          </button>
+        </div>
+
+        <!-- Theme & Sound -->
+        <div class="pt-1">
+          <div class="surface-card border border-theme rounded-2xl p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-muted">Design</span>
+              <button id="btn-toggle-sound" class="text-xs px-2.5 py-1 rounded-lg surface-elevated border border-theme font-semibold">🔊 Ton an</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5" id="theme-buttons">
+              <button data-theme="theme-dark" class="theme-btn py-1.5 rounded-lg text-xs font-bold surface-elevated border border-theme">🌑 Dark</button>
+              <button data-theme="theme-matrix" class="theme-btn py-1.5 rounded-lg text-xs font-bold surface-elevated border border-theme">💚 Matrix</button>
+              <button data-theme="theme-neon" class="theme-btn py-1.5 rounded-lg text-xs font-bold surface-elevated border border-theme">⚡ Neon</button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <!-- Profil-Karte unten -->
+      <div class="p-3 border-t border-theme surface-card space-y-2">
+        <input id="avatar-input" type="file" accept="image/*" class="hidden" />
+        <button id="btn-toggle-anon" class="w-full flex items-center gap-2.5 p-2 rounded-xl surface-elevated border border-theme text-left active:scale-[0.99] transition" title="Tippen: Anonym / Account-Name wechseln">
+          <span id="anon-status-dot" class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0 overflow-hidden">?</span>
+          <div class="min-w-0 flex-1">
+            <div id="current-identity-label" class="text-sm font-bold truncate">Lädt...</div>
+            <div id="identity-mode-sub" class="text-[11px] text-muted">Tippen zum Wechseln</div>
+          </div>
+        </button>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-upload-avatar" class="py-1.5 rounded-xl surface-elevated border border-theme text-xs font-bold active:scale-95 transition" title="Profilfoto hochladen">📷 Bild</button>
+          <button id="btn-reset-avatar" class="py-1.5 rounded-xl surface-elevated border border-theme text-xs font-bold active:scale-95 transition" title="Profilbild auf Standard zurücksetzen">🔄 Standard</button>
+          <label class="py-1.5 px-1.5 rounded-xl surface-elevated border border-theme text-xs font-bold flex items-center justify-center gap-1 cursor-pointer active:scale-95 transition" title="Eigene Wunschfarbe wählen">
+            <span>🎨</span>
+            <input id="profile-color-input" type="color" value="#6366f1" class="w-4 h-4 rounded cursor-pointer bg-transparent border-0 p-0" />
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btn-rename-user" class="py-1.5 rounded-xl surface-elevated border border-theme text-xs font-bold active:scale-95 transition">✏️ Name</button>
+          <button id="btn-random-name" class="py-1.5 rounded-xl surface-elevated border border-theme text-xs font-bold active:scale-95 transition">🎲 Random</button>
+          <button id="btn-logout" class="py-1.5 rounded-xl surface-elevated border border-theme text-xs font-bold text-red-400 active:scale-95 transition">↪️ Out</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- RECHTER HAUPTBEREICH -->
+    <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+
+      <!-- TOP BAR: MENÜ, HAUSAUFGABEN-TICKER, PANIK-TASTE -->
+      <header class="surface-card border-b border-theme px-3 sm:px-5 py-2.5 flex items-center gap-2.5 shrink-0">
+        <button id="btn-open-sidebar" class="md:hidden w-10 h-10 rounded-xl surface-elevated border border-theme flex items-center justify-center text-lg shrink-0">☰</button>
+
+        <!-- Hausaufgaben-Ticker (antippbar zum Bearbeiten) -->
+        <button id="btn-edit-homework" class="flex-1 min-w-0 flex items-center gap-2 px-3.5 py-2 rounded-xl surface-elevated border border-theme text-left hover:opacity-90 transition">
+          <span class="text-xs font-extrabold text-accent shrink-0">📚 HA:</span>
+          <span id="homework-text" class="text-xs sm:text-sm text-muted truncate flex-1">Lädt...</span>
+          <span class="text-xs opacity-60 shrink-0">✏️</span>
+        </button>
+
+        <!-- Panik-Button (Immer 1-Tap erreichbar auf dem iPad!) -->
+        <button id="btn-panic" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-xs sm:text-sm shadow-md shrink-0 transition">
+          🚨 Panik
+        </button>
+      </header>
+
+      <!-- GLOBALE ADMIN-DURCHSAGE -->
+      <div id="admin-announcement-banner" class="hidden px-4 py-2 text-xs sm:text-sm font-bold text-center bg-indigo-600/25 text-indigo-200 border-b border-indigo-500/40 shrink-0"></div>
+
+      <!-- TAB-INHALTE -->
+      <main class="flex-1 overflow-hidden relative">
+
+        <!-- 1. CHAT TAB -->
+        <section id="view-chat" class="tab-view h-full flex flex-col">
+          <div id="chat-status-banner" class="hidden px-4 py-2 text-xs font-bold text-center bg-amber-500/20 text-amber-300 border-b border-amber-500/30"></div>
+
+          <!-- Nachrichten -->
+          <div id="messages-container" class="flex-1 overflow-y-auto px-3 sm:px-6 py-4 space-y-3">
+            <div class="text-center text-xs text-muted py-4">Nachrichten älter als 24 Stunden verschwinden automatisch ⏳</div>
+          </div>
+
+          <!-- Tippt gerade -->
+          <div id="typing-indicator" class="px-4 sm:px-6 py-1 text-xs text-muted italic min-h-[24px]"></div>
+
+          <!-- Reply / Foto-Komprimierung Vorschau -->
+          <div id="compose-meta" class="hidden px-4 py-2 surface-elevated border-t border-theme flex items-center justify-between text-xs">
+            <span id="compose-meta-text" class="truncate font-medium"></span>
+            <button id="btn-clear-meta" class="text-red-400 font-bold ml-3 px-2 py-0.5 rounded-lg hover:bg-white/5">✕</button>
+          </div>
+
+          <!-- Discord-Style GIF & Sticker Picker -->
+          <div id="sticker-picker" class="hidden surface-card border-t border-theme p-3.5 max-h-80 flex flex-col gap-2.5">
+            <div class="flex items-center gap-2 shrink-0">
+              <input id="gif-search-input" type="search" placeholder="🔍 GIFs suchen (z. B. lachen, schule, katze, alarm, fail)..." class="input-field flex-1 rounded-xl px-3.5 py-2 text-xs sm:text-sm" />
+              <button type="button" id="btn-toggle-request-gif" class="text-xs px-3 py-2 rounded-xl btn-accent font-bold shrink-0">＋ Vorschlagen</button>
+              <button type="button" id="btn-close-stickers" class="text-xs px-3 py-2 rounded-xl surface-elevated border border-theme shrink-0">✕</button>
+            </div>
+
+            <!-- Kategorien (Live über Giphy API) -->
+            <div id="gif-cat-tabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+              <button type="button" data-gif-cat="trending" class="gif-cat-btn active-gif-cat text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">🔥 Trending</button>
+              <button type="button" data-gif-cat="meta" class="gif-cat-btn text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">💀 Meta</button>
+              <button type="button" data-gif-cat="class" class="gif-cat-btn text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">⭐ Klasse</button>
+              <button type="button" data-gif-cat="laugh" class="gif-cat-btn text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">😂 Lachen</button>
+              <button type="button" data-gif-cat="school" class="gif-cat-btn text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">🏫 Cooked</button>
+              <button type="button" data-gif-cat="shock" class="gif-cat-btn text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">😱 Schock</button>
+              <button type="button" data-gif-cat="aura" class="gif-cat-btn text-xs font-bold px-3 py-1.5 rounded-xl surface-elevated border border-theme shrink-0">😎 Aura</button>
+            </div>
+
+            <!-- 1-Tap Meta Meme Chips -->
+            <div id="gif-meta-chips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
+              <button type="button" data-chip="matpat stop" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">matpat</button>
+              <button type="button" data-chip="statement so bad" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">statement so bad</button>
+              <button type="button" data-chip="ishowspeed" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">ishowspeed</button>
+              <button type="button" data-chip="absolute cinema" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">absolute cinema</button>
+              <button type="button" data-chip="let him cook" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">let him cook</button>
+              <button type="button" data-chip="side eye" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">side eye</button>
+              <button type="button" data-chip="thousand yard stare" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">thousand yard stare</button>
+              <button type="button" data-chip="cooked meme" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">cooked</button>
+              <button type="button" data-chip="bro what" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">bro what</button>
+              <button type="button" data-chip="skull meme" class="gif-chip text-[11px] font-semibold px-2.5 py-1 rounded-full surface-elevated border border-theme text-muted hover:text-white shrink-0">💀</button>
+            </div>
+
+            <div id="gif-request-form" class="hidden surface-elevated border border-theme rounded-xl p-3 space-y-2 shrink-0">
+              <div class="text-xs font-bold text-accent">📩 Neues GIF / Sticker vorschlagen (Admin prüft es)</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <input id="req-gif-title" type="text" placeholder="Name (z. B. Alarm!)" class="input-field rounded-lg px-3 py-2 text-xs" />
+                <input id="req-gif-url" type="url" placeholder="Giphy-Link oder Bild-URL" class="input-field rounded-lg px-3 py-2 text-xs sm:col-span-2" />
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <select id="req-gif-cat" class="input-field rounded-lg px-2.5 py-1.5 text-xs">
+                  <option value="gif">GIF</option>
+                  <option value="sticker">Sticker</option>
+                </select>
+                <button type="button" id="btn-submit-gif-request" class="px-3.5 py-1.5 rounded-lg text-xs font-bold btn-accent">Vorschlag senden</button>
+              </div>
+            </div>
+
+            <div id="gif-search-status" class="hidden text-[11px] text-muted px-1 shrink-0"></div>
+            <div id="sticker-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 overflow-y-auto flex-1 pr-0.5"></div>
+          </div>
+
+          <!-- Eingabe-Leiste (iPad-Touch-optimiert) -->
+          <form id="chat-form" class="surface-card border-t border-theme px-3 sm:px-5 pt-2.5 pb-3 safe-bottom flex flex-col gap-2">
+            <div class="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+              <!-- Versteckter Datei-Input für Fotos (iPad Galerie & Kamera) -->
+              <input id="photo-input" type="file" accept="image/*" class="hidden" />
+              <button type="button" id="btn-upload-photo" class="text-xs font-semibold px-3 py-2 rounded-xl surface-elevated border border-theme active:scale-95 transition shrink-0">📷 Foto</button>
+              <button type="button" id="btn-open-stickers" class="text-xs font-semibold px-3 py-2 rounded-xl surface-elevated border border-theme active:scale-95 transition shrink-0">🎞️ GIFs</button>
+              <button type="button" id="btn-open-doodle" class="text-xs font-semibold px-3 py-2 rounded-xl surface-elevated border border-theme active:scale-95 transition shrink-0">✏️ Malen</button>
+              <button type="button" id="btn-icebreaker" class="text-xs font-semibold px-3 py-2 rounded-xl surface-elevated border border-theme active:scale-95 transition shrink-0">🎲 Frage</button>
+              <button type="button" id="btn-add-icebreaker" class="text-xs font-semibold px-2.5 py-2 rounded-xl surface-elevated border border-theme active:scale-95 transition shrink-0" title="Eigene Zufallsfrage hinzufügen">＋</button>
+              <div class="flex items-center gap-1.5 ml-auto shrink-0">
+                <span class="text-xs text-muted">🤫</span>
+                <select id="whisper-select" class="text-xs font-semibold px-2.5 py-2 rounded-xl surface-elevated border border-theme max-w-[155px]">
+                  <option value="">An alle</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <input id="chat-input" type="text" autocomplete="off" maxlength="1000" placeholder="Nachricht schreiben..." class="input-field flex-1 rounded-2xl px-4 py-3 text-[15px]" />
+              <button id="btn-send" type="submit" class="px-5 py-3 rounded-2xl font-bold text-sm btn-accent active:scale-95 transition shadow shrink-0">Senden</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 1B. DIRECT MESSAGES (DMs) TAB -->
+        <section id="view-dms" class="tab-view hidden h-full flex flex-col sm:flex-row overflow-hidden">
+          <!-- Mitgliederliste links -->
+          <div class="sm:w-64 border-b sm:border-b-0 sm:border-r border-theme surface-elevated flex flex-col shrink-0 max-h-44 sm:max-h-none">
+            <div class="px-4 py-3 border-b border-theme flex items-center justify-between">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-muted">💌 Direktnachrichten</span>
+              <button id="btn-refresh-dm-members" class="text-xs text-muted hover:text-white" title="Aktualisieren">↻</button>
+            </div>
+            <div id="dm-members-list" class="flex-1 overflow-y-auto p-2 flex sm:flex-col gap-1.5 overflow-x-auto sm:overflow-x-hidden"></div>
+          </div>
+
+          <!-- Privater Chat rechts -->
+          <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
+            <div id="dm-chat-header" class="px-4 py-3 surface-card border-b border-theme flex items-center gap-2.5 text-sm font-bold shrink-0">
+              <span class="text-muted">Wähle links eine Person für einen privaten Chat aus</span>
+            </div>
+
+            <div id="dm-messages-container" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-3">
+              <div class="text-center text-xs text-muted py-12">Wähle jemanden aus der Liste aus, um privat zu schreiben 💌</div>
+            </div>
+
+            <div id="dm-photo-meta" class="hidden px-4 py-1.5 surface-elevated border-t border-theme flex items-center justify-between text-xs">
+              <span id="dm-photo-meta-text" class="truncate"></span>
+              <button type="button" id="btn-clear-dm-photo" class="text-red-400 font-bold ml-2">✕</button>
+            </div>
+
+            <form id="dm-form" class="hidden surface-card border-t border-theme px-3 sm:px-5 py-3 safe-bottom flex items-center gap-2">
+              <input id="dm-photo-input" type="file" accept="image/*" class="hidden" />
+              <button type="button" id="btn-dm-photo" class="px-3 py-3 rounded-2xl surface-elevated border border-theme text-sm active:scale-95 transition shrink-0" title="Foto senden">📷</button>
+              <input id="dm-input" type="text" autocomplete="off" maxlength="1000" placeholder="Private Nachricht schreiben..." class="input-field flex-1 rounded-2xl px-4 py-3 text-[15px]" />
+              <button type="submit" class="px-5 py-3 rounded-2xl font-bold text-sm btn-accent active:scale-95 transition shrink-0">Senden</button>
+            </form>
+          </div>
+        </section>
+
+        <!-- 1C. POSTS / BLOG TAB -->
+        <section id="view-posts" class="tab-view hidden h-full overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-3xl mx-auto space-y-5">
+            <!-- Neuen Blog-Post erstellen -->
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <h2 class="text-base font-extrabold">📝 Neuen Post / Blog schreiben</h2>
+              <input id="post-title-input" type="text" maxlength="120" placeholder="Überschrift (z. B. Meine Meinung zur Mathearbeit...)" class="input-field w-full rounded-xl px-4 py-3 text-sm font-bold" />
+              <textarea id="post-content-input" rows="3" maxlength="3000" placeholder="Schreib deinen Blog-Text hier rein..." class="input-field w-full rounded-xl px-4 py-3 text-sm"></textarea>
+              <div id="post-photo-meta" class="hidden text-xs text-emerald-400 font-semibold flex items-center justify-between surface-elevated rounded-xl px-3 py-2 border border-theme">
+                <span id="post-photo-meta-text"></span>
+                <button type="button" id="btn-clear-post-photo" class="text-red-400 font-bold ml-2">✕</button>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <input id="post-photo-input" type="file" accept="image/*" class="hidden" />
+                <button type="button" id="btn-post-photo" class="px-3.5 py-2.5 rounded-xl surface-elevated border border-theme text-xs font-bold active:scale-95 transition">📷 Foto hinzufügen</button>
+                <button type="button" id="btn-publish-post" class="px-5 py-2.5 rounded-xl text-sm font-bold btn-accent active:scale-95 transition">Veröffentlichen</button>
+              </div>
+            </div>
+
+            <!-- Feed aller Posts -->
+            <div id="posts-list" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- 1D. ZITATE-WALL ("OUT OF CONTEXT 09B") TAB -->
+        <section id="view-quotes" class="tab-view hidden h-full overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-3xl mx-auto space-y-5">
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <div>
+                <h2 class="text-base font-extrabold">🗣️ Out of Context 09B – Zitate-Wall</h2>
+                <p class="text-xs text-muted">Sammle die lustigsten Lehrer- & Klassen-Sprüche – die besten Zitate landen durch Upvotes ganz oben!</p>
+              </div>
+              <textarea id="quote-text-input" rows="2" maxlength="400" placeholder="„Das lustige Zitat hier eingeben...“" class="input-field w-full rounded-xl px-4 py-3 text-sm"></textarea>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input id="quote-said-by" type="text" maxlength="60" placeholder="Wer hat's gesagt? (z. B. Herr Fuß, Max)" class="input-field rounded-xl px-4 py-2.5 text-sm" />
+                <input id="quote-context" type="text" maxlength="80" placeholder="Kontext / Fach (optional, z. B. Mathe)" class="input-field rounded-xl px-4 py-2.5 text-sm" />
+              </div>
+              <button type="button" id="btn-post-quote" class="px-5 py-2.5 rounded-xl text-sm font-bold btn-accent active:scale-95 transition">Zitat hinzufügen</button>
+            </div>
+            <div id="quotes-list" class="space-y-3"></div>
+          </div>
+        </section>
+
+        <!-- 2. KLASSEN-RANKINGS TAB (OFFEN FÜR ALLE!) -->
+        <section id="view-rankings" class="tab-view hidden h-full overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-3xl mx-auto space-y-4">
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <div>
+                <h2 class="text-base font-extrabold">🏆 Eigenes Klassen-Ranking starten</h2>
+                <p class="text-xs text-muted">Jeder kann eigene Rankings erstellen (z. B. „Wer ist der beste Lehrer?“) – jeder hat 1 anonyme Stimme pro Ranking.</p>
+              </div>
+              <input id="user-ranking-title" type="text" maxlength="100" placeholder="Frage / Titel (z. B. Wer ist der beste Lehrer?)" class="input-field w-full rounded-xl px-4 py-2.5 text-sm font-semibold" />
+              <input id="user-ranking-desc" type="text" maxlength="160" placeholder="Kurze Beschreibung (optional)" class="input-field w-full rounded-xl px-4 py-2.5 text-xs" />
+              <button type="button" id="btn-user-create-ranking" class="px-5 py-2.5 rounded-xl text-sm font-bold btn-accent active:scale-95 transition">🏆 Ranking veröffentlichen</button>
+            </div>
+            <div id="rankings-list" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- 3. LIVE-UMFRAGEN TAB -->
+        <section id="view-polls" class="tab-view hidden h-full overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-3xl mx-auto space-y-4">
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <h2 class="text-base font-extrabold">📊 Neue Live-Umfrage starten</h2>
+              <input id="poll-question" type="text" placeholder="Deine Frage (z. B. Wohin soll die Klassenfahrt gehen?)" class="input-field w-full rounded-xl px-4 py-3 text-sm" />
+              <input id="poll-options" type="text" placeholder="Antworten mit Komma trennen (z. B. Berlin, Hamburg, München)" class="input-field w-full rounded-xl px-4 py-3 text-sm" />
+              <button id="btn-create-poll" class="px-5 py-2.5 rounded-xl text-sm font-bold btn-accent">Umfrage starten</button>
+            </div>
+            <div id="polls-list" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- 4. BEICHTSTUHL TAB -->
+        <section id="view-confessions" class="tab-view hidden h-full overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-3xl mx-auto space-y-4">
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <h2 class="text-base font-extrabold">🤫 Beichtstuhl & Kummerkasten</h2>
+              <p class="text-xs text-muted">Teile längere Gedanken oder Beichten komplett anonym mit der Klasse.</p>
+              <textarea id="confession-input" rows="3" maxlength="2000" placeholder="Was möchtest du anonym loswerden?" class="input-field w-full rounded-xl px-4 py-3 text-sm"></textarea>
+              <button id="btn-post-confession" class="px-5 py-2.5 rounded-xl text-sm font-bold btn-accent">Anonym absenden</button>
+            </div>
+            <div id="confessions-list" class="space-y-4"></div>
+          </div>
+        </section>
+
+        <!-- 5. SUPER-ADMIN TAB -->
+        <section id="view-admin" class="tab-view hidden h-full overflow-y-auto p-4 sm:p-6">
+          <div class="max-w-5xl mx-auto space-y-6">
+            <h2 class="text-xl font-extrabold text-amber-400">🛡️ Super-Admin Kontrollzentrum (alo22122)</h2>
+
+            <!-- Chat-Steuerung + Durchsage & Klassen-Passwort -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+                <h3 class="font-bold text-xs uppercase tracking-wider text-muted">🔒 Chat-Sperre & Moderation</h3>
+                <div class="flex flex-wrap gap-2">
+                  <button id="admin-toggle-freeze" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">🔒 Chat sperren</button>
+                  <button id="admin-toggle-photos" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-purple-600 hover:bg-purple-700 text-white">📷 Fotos: AN</button>
+                  <button id="admin-toggle-gifs" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">🎞️ GIFs: AN</button>
+                  <button id="admin-clear-chat" class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">🗑️ Chat leeren</button>
+                </div>
+                <div class="flex items-center gap-2 pt-1">
+                  <label class="text-xs text-muted font-semibold">🐢 Slow-Mode:</label>
+                  <select id="admin-slowmode-select" class="input-field text-xs rounded-xl px-3 py-2">
+                    <option value="0">Aus (0s)</option>
+                    <option value="5">5 Sekunden</option>
+                    <option value="15">15 Sekunden</option>
+                    <option value="30">30 Sekunden</option>
+                    <option value="60">60 Sekunden</option>
+                  </select>
+                </div>
+                <div class="pt-2 border-t border-theme space-y-1.5">
+                  <div class="text-[11px] font-bold text-muted uppercase">🔑 Geheimes Klassen-Passwort ändern</div>
+                  <div class="flex gap-2">
+                    <input id="admin-class-pw-input" type="text" placeholder="Neues Klassen-Passwort (z. B. 09B2026)" class="input-field flex-1 rounded-xl px-3 py-2 text-xs" />
+                    <button id="admin-save-class-pw" class="px-3.5 py-2 rounded-xl text-xs font-bold btn-accent">Speichern</button>
+                  </div>
+                </div>
+                <div class="pt-1 border-t border-theme space-y-1.5">
+                  <div class="text-[11px] font-bold text-muted uppercase">🚫 Gesperrte Accounts</div>
+                  <div id="admin-banned-list" class="flex flex-wrap gap-1.5 text-xs"></div>
+                </div>
+              </div>
+
+              <!-- Admin-Durchsage + Wochen-Rankings -->
+              <div class="space-y-4">
+                <div class="surface-card border border-theme rounded-2xl p-5 space-y-2.5">
+                  <h3 class="font-bold text-xs uppercase tracking-wider text-muted">📢 Admin-Durchsage (Banner & Broadcast)</h3>
+                  <input id="admin-announcement-input" type="text" maxlength="250" placeholder="Wichtige Info an die ganze Klasse..." class="input-field w-full rounded-xl px-3.5 py-2.5 text-xs" />
+                  <div class="flex flex-wrap gap-2">
+                    <button id="admin-save-announcement" class="px-3.5 py-2 rounded-xl text-xs font-bold btn-accent">📌 Banner anpinnen</button>
+                    <button id="admin-broadcast-chat" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white">📣 In Chat posten</button>
+                    <button id="admin-clear-announcement" class="px-3 py-2 rounded-xl text-xs font-bold surface-elevated border border-theme text-muted">✕ Entfernen</button>
+                  </div>
+                </div>
+
+                <div class="surface-card border border-theme rounded-2xl p-5 space-y-2.5">
+                  <h3 class="font-bold text-xs uppercase tracking-wider text-muted">🏆 Wochen-Rankings erstellen & verwalten</h3>
+                  <input id="admin-ranking-title" type="text" placeholder="Titel (z. B. Wer schläft im Unterricht ein?)" class="input-field w-full rounded-xl px-3.5 py-2.5 text-xs" />
+                  <input id="admin-ranking-desc" type="text" placeholder="Kurze Beschreibung" class="input-field w-full rounded-xl px-3.5 py-2.5 text-xs" />
+                  <button id="admin-create-ranking" class="px-4 py-2 rounded-xl text-xs font-bold btn-accent">🏆 Ranking veröffentlichen</button>
+                  <div id="admin-rankings-list" class="space-y-2 pt-2 max-h-40 overflow-y-auto"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 👥 USER-VERWALTUNG: TIMEOUTS & BANS -->
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="font-bold text-xs uppercase tracking-wider text-amber-400">👥 Mitglieder-Verwaltung (Timeouts & Bans)</h3>
+                  <p class="text-[11px] text-muted">Setze einzelne Leute in den Timeout (können nichts mehr schreiben) oder banne sie.</p>
+                </div>
+                <button id="admin-refresh-users" class="text-xs px-3 py-1.5 rounded-xl surface-elevated border border-theme font-semibold shrink-0">Aktualisieren</button>
+              </div>
+              <div id="admin-users-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+            </div>
+
+            <!-- GIF-Vorschläge von Mitschülern (Freigabe) -->
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="font-bold text-xs uppercase tracking-wider text-amber-400">📩 GIF- & Sticker-Vorschläge (Warten auf Freigabe)</h3>
+                <button id="admin-refresh-requests" class="text-xs px-3 py-1.5 rounded-xl surface-elevated border border-theme font-semibold">Aktualisieren</button>
+              </div>
+              <div id="admin-sticker-requests" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+            </div>
+
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <h3 class="font-bold text-xs uppercase tracking-wider text-muted">GIFs & Sticker verwalten</h3>
+              <div class="surface-elevated border border-theme rounded-xl p-3 flex flex-wrap items-center gap-2">
+                <span class="text-xs font-bold text-muted shrink-0">🔍 Discord Live-Suche (Giphy API Key, optional):</span>
+                <input id="admin-giphy-key" type="text" placeholder="Kostenloser Giphy API Key (developers.giphy.com)" class="input-field flex-1 min-w-[200px] rounded-lg px-3 py-1.5 text-xs" />
+                <button id="admin-save-giphy-key" class="px-3 py-1.5 rounded-lg text-xs font-bold btn-accent">Speichern</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                <input id="admin-sticker-title" type="text" placeholder="Name" class="input-field rounded-xl px-3.5 py-2.5 text-xs" />
+                <input id="admin-sticker-url" type="url" placeholder="Giphy-Link oder Bild-URL (https://...)" class="input-field rounded-xl px-3.5 py-2.5 text-xs sm:col-span-2" />
+                <div class="flex gap-2">
+                  <select id="admin-sticker-cat" class="input-field rounded-xl px-2.5 py-2.5 text-xs flex-1">
+                    <option value="gif">GIF</option>
+                    <option value="sticker">Sticker</option>
+                  </select>
+                  <button id="admin-add-sticker" class="px-4 py-2.5 rounded-xl text-xs font-bold btn-accent">+</button>
+                </div>
+              </div>
+              <div id="admin-sticker-list" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-2.5 pt-2"></div>
+            </div>
+
+            <div class="surface-card border border-theme rounded-2xl p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-bold text-xs uppercase tracking-wider text-muted">🔍 Anti-Mobbing Protokoll (Echte Accounts)</h3>
+                <div class="flex items-center gap-1.5">
+                  <button id="btn-audit-chat" class="text-xs px-3 py-1.5 rounded-xl btn-accent font-bold">💬 Chat</button>
+                  <button id="btn-audit-confessions" class="text-xs px-3 py-1.5 rounded-xl surface-elevated border border-theme font-semibold">🤫 Beichtstuhl</button>
+                  <button id="admin-refresh-audit" class="text-xs px-3 py-1.5 rounded-xl surface-elevated border border-theme font-semibold">↻</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto max-h-96">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="border-b border-theme text-muted">
+                      <th class="py-2 pr-3">Zeit</th>
+                      <th class="py-2 pr-3">Angezeigt als</th>
+                      <th class="py-2 pr-3 text-amber-400">Account-Name</th>
+                      <th class="py-2 pr-3">Inhalt</th>
+                      <th class="py-2">Aktion</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-audit-body" class="divide-y divide-white/5"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== 09B STUNDENPLAN MODAL ==================== -->
+  <div id="timetable-modal" class="hidden fixed inset-0 z-[8500] bg-black/75 flex items-center justify-center p-3 sm:p-6">
+    <div class="surface-card border border-theme rounded-3xl w-full max-w-5xl max-h-[88dvh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-theme flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold">📅 Stundenplan 09B</h2>
+          <p id="untis-sync-status" class="text-xs text-muted">Pausen: 09:35–09:55 • 11:30–11:50 • Mittag (Mo/Mi/Do): 12:35–13:40</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-sync-untis" class="px-3 py-2 rounded-xl btn-accent text-xs font-bold active:scale-95 transition">🔄 Untis Sync</button>
+          <button id="btn-close-timetable" class="w-9 h-9 rounded-xl surface-elevated border border-theme font-bold">✕</button>
+        </div>
+      </div>
+      <div id="timetable-grid" class="p-4 overflow-auto flex-1"></div>
+    </div>
+  </div>
+
+  <!-- ==================== ZEICHENBRETT / DOODLE MODAL (IPAD & APPLE PENCIL) ==================== -->
+  <div id="doodle-modal" class="hidden fixed inset-0 z-[8600] bg-black/80 flex items-center justify-center p-3 sm:p-5">
+    <div class="surface-card border border-theme rounded-3xl w-full max-w-2xl flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-3.5 border-b border-theme flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold">✏️ Zeichenbrett (Finger & Apple Pencil)</h2>
+          <p class="text-[11px] text-muted">Wird winzig komprimiert (~10–20 KB) direkt in den Chat gesendet</p>
+        </div>
+        <button type="button" id="btn-close-doodle" class="w-9 h-9 rounded-xl surface-elevated border border-theme font-bold">✕</button>
+      </div>
+
+      <!-- Werkzeugleiste -->
+      <div class="px-4 py-2.5 surface-elevated border-b border-theme flex flex-wrap items-center gap-2">
+        <div id="doodle-colors" class="flex items-center gap-1.5">
+          <button type="button" data-color="#ffffff" class="doodle-color w-7 h-7 rounded-full border-2 border-indigo-400" style="background:#ffffff"></button>
+          <button type="button" data-color="#111827" class="doodle-color w-7 h-7 rounded-full border border-white/30" style="background:#111827"></button>
+          <button type="button" data-color="#ef4444" class="doodle-color w-7 h-7 rounded-full border border-white/20" style="background:#ef4444"></button>
+          <button type="button" data-color="#f59e0b" class="doodle-color w-7 h-7 rounded-full border border-white/20" style="background:#f59e0b"></button>
+          <button type="button" data-color="#22c55e" class="doodle-color w-7 h-7 rounded-full border border-white/20" style="background:#22c55e"></button>
+          <button type="button" data-color="#3b82f6" class="doodle-color w-7 h-7 rounded-full border border-white/20" style="background:#3b82f6"></button>
+          <button type="button" data-color="#ec4899" class="doodle-color w-7 h-7 rounded-full border border-white/20" style="background:#ec4899"></button>
+          <button type="button" data-color="#a855f7" class="doodle-color w-7 h-7 rounded-full border border-white/20" style="background:#a855f7"></button>
+        </div>
+        <div class="flex items-center gap-1.5 ml-auto">
+          <span class="text-[11px] text-muted">Stift:</span>
+          <input id="doodle-size" type="range" min="2" max="20" value="5" class="w-20 accent-indigo-500" />
+          <button type="button" id="btn-doodle-bg" class="text-xs px-2.5 py-1.5 rounded-lg surface-card border border-theme font-bold" title="Hintergrund Hell/Dunkel">🌗</button>
+          <button type="button" id="btn-doodle-clear" class="text-xs px-2.5 py-1.5 rounded-lg surface-card border border-theme text-red-400 font-bold">🗑️ Leeren</button>
+        </div>
+      </div>
+
+      <!-- Canvas -->
+      <div class="p-3 flex items-center justify-center bg-black/30">
+        <canvas id="doodle-canvas" width="600" height="380" class="w-full max-w-[600px] aspect-[600/380] rounded-2xl border border-theme cursor-crosshair" style="touch-action:none;"></canvas>
+      </div>
+
+      <!-- Absenden -->
+      <div class="px-4 py-3 border-t border-theme flex items-center justify-end gap-2">
+        <button type="button" id="btn-send-doodle" class="px-5 py-2.5 rounded-xl text-sm font-bold btn-accent active:scale-95 transition">🚀 In Chat senden</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=19"></script>
+</body>
+</html>
